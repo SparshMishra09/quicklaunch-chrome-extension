@@ -1,0 +1,38 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle with gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#5227FF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FF9FFC;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="iconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Main circle background -->
+  <circle cx="64" cy="64" r="60" fill="url(#bgGradient)"/>
+  
+  <!-- Quick launch rocket icon -->
+  <g transform="translate(64, 64)">
+    <!-- Rocket body -->
+    <path d="M0 -25 L8 -5 L8 15 L-8 15 L-8 -5 Z" fill="white" opacity="0.95"/>
+    
+    <!-- Rocket fins -->
+    <path d="M-8 5 L-15 15 L-8 15 Z" fill="white" opacity="0.9"/>
+    <path d="M8 5 L15 15 L8 15 Z" fill="white" opacity="0.9"/>
+    
+    <!-- Rocket window -->
+    <circle cx="0" cy="-5" r="5" fill="url(#iconGradient)"/>
+    
+    <!-- Flame -->
+    <path d="M-5 15 Q0 25 5 15 Q0 20 -5 15" fill="#FF9FFC" opacity="0.8"/>
+  </g>
+  
+  <!-- Speed lines -->
+  <line x1="20" y1="40" x2="35" y2="40" stroke="white" stroke-width="2" opacity="0.6" stroke-linecap="round"/>
+  <line x1="15" y1="50" x2="30" y2="50" stroke="white" stroke-width="2" opacity="0.6" stroke-linecap="round"/>
+  <line x1="93" y1="78" x2="108" y2="78" stroke="white" stroke-width="2" opacity="0.6" stroke-linecap="round"/>
+  <line x1="98" y1="88" x2="113" y2="88" stroke="white" stroke-width="2" opacity="0.6" stroke-linecap="round"/>
+</svg>

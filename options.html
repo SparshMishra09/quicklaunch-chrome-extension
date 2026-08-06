@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickLaunch - Settings</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="options-page">
+    <div class="options-container">
+        <div class="options-header">
+            <h1>QuickLaunch Settings</h1>
+            <p class="subtitle">Manage your website shortcuts</p>
+        </div>
+
+        <div class="options-content">
+            <div class="add-section">
+                <div class="add-form">
+                    <input type="text" id="siteName" placeholder="Website name (e.g., YouTube)" required>
+                    <input type="url" id="siteUrl" placeholder="Website URL (e.g., https://youtube.com)" required>
+                    <button class="add-btn" id="addSiteBtn">Add Website</button>
+                </div>
+            </div>
+
+            <div class="shortcuts-list-section">
+                <h2>Your Shortcuts</h2>
+                <div class="shortcuts-list" id="shortcutsList">
+                    <!-- Shortcuts will be dynamically loaded here -->
+                </div>
+            </div>
+
+            <div class="import-export-section">
+                <button class="secondary-btn" id="importBtn">Import from JSON</button>
+                <button class="secondary-btn" id="exportBtn">Export to JSON</button>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+            </div>
+        </div>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+</html>
