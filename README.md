@@ -5,7 +5,7 @@
 <h1 align="center">QuickLaunch</h1>
 
 <p align="center">
-  A stunning replacement for Chrome's default new tab page — unlimited shortcuts, Google search suggestions, voice search, AI mode, and a beautiful glassmorphism UI over an animated WebGL gradient background.
+  A stunning replacement for Chrome's default new tab page — unlimited shortcuts, Google search suggestions, voice search, AI mode, a beautiful glassmorphism UI over an animated WebGL gradient background, and an interactive **3D room** that floats all your shortcuts in space.
 </p>
 
 <p align="center">
@@ -23,6 +23,7 @@
 | 🎙️ **Voice Search** | Full-screen voice search overlay with live transcript using the Web Speech API |
 | 📷 **Google Lens** | One-click access to Google Lens image search |
 | 🤖 **AI Mode** | Jump straight into Google's AI Mode (`udm=50`) with your query pre-filled |
+| 🧊 **3D Room** | Launch your shortcuts from an atmospheric WebGL room — orbit, zoom, and click glassmorphism panels to open websites |
 | 🌊 **Animated Background** | Real-time WebGL gradient waves with mouse interactivity and parallax |
 | 🪟 **Glassmorphism UI** | Frosted glass panels with backdrop blur, layered shadows, and spring-physics animations |
 | ✨ **TextPressure Name** | Your name renders with a variable-font pressure effect that morphs as your cursor moves — ported from [React Bits](https://www.reactbits.dev/) |
@@ -48,6 +49,7 @@ Once published, you'll be able to install directly from the Chrome Web Store wit
 
 - **Manifest V3** — Chrome extension architecture
 - **Vanilla JavaScript** — no frameworks, no build step
+- **Three.js** — vendored locally (r160) for the 3D room, with bloom post-processing and OrbitControls
 - **WebGL** — animated gradient wave background (ReactBitz-inspired)
 - **CSS Glassmorphism** — `backdrop-filter`, layered shadows, custom easing curves
 - **Variable Fonts** — Roboto Flex for the TextPressure effect
@@ -66,6 +68,10 @@ chrome extension/
 ├── gradient-waves.js      # WebGL animated background renderer
 ├── options.html           # Settings page markup
 ├── options.js             # Settings page logic
+├── 3droom.html            # 3D room page markup (loading/error screens, UI bar)
+├── 3droom.js              # Three.js room: glassmorphism shortcuts, bloom, controls
+├── 3droom-fallback.js     # Loading timeout guard if the 3D module fails
+├── vendor/three/          # Locally vendored Three.js (build + addons, no CDN needed)
 ├── screenshot.png         # README screenshot
 └── icons/
     ├── logo.svg           # Source vector logo (rocket on gradient circle)
@@ -94,11 +100,22 @@ Click the microphone icon to open a full-screen voice search overlay:
 
 The AI Mode button opens Google's AI search (`udm=50`) — a conversational AI interface. If you have text in the search bar, it carries your query into AI Mode automatically.
 
+## 🧊 3D Room
+
+Click the **3D Room** button (footer) to open your shortcuts in an atmospheric, interactive space:
+
+- Panels float in an arc — they **grow out to the left and right** as you add more shortcuts, so the QuickLaunch logo stays in place and never gets covered
+- **Drag** to orbit the camera, **scroll** to zoom, and **click** a panel to launch that website
+- Glassmorphism-looking panels with favicon thumbnails, an illuminated edge frame, floating motion, and a gentle bloom glow
+- Shallow, single-tile fallbacks: if a favicon can't load, a letter tile is shown instead
+- Runs fully offline — Three.js (r160) is vendored inside `vendor/three/`, so no CDN is required (and MV3's `script-src 'self'` CSP is respected)
+- Back to the new tab with the **← Back** button, or reload the view with **Reset View**
+
 ## ⚙️ Customization
 
 - **Edit your name** — Click the pencil icon next to your name. The TextPressure effect reinitializes with the new name instantly.
 - **Add shortcuts** — Click the **+** button below the grid, or right-click any webpage and select "Add to QuickLaunch"
-- **Reorder** — Drag and drop shortcut tiles to rearrange them
+- **Reorder** — Drag and drop shortcut tiles to rearrange them (new shortcuts appear in the 3D room automatically)
 - **Edit/Delete** — Hover over a shortcut to reveal edit and delete buttons
 - **Import/Export** — Use the settings page to back up or restore your shortcuts as JSON
 
@@ -109,6 +126,7 @@ The screenshot above shows QuickLaunch in action with:
 - Google search bar with voice, lens, and AI mode buttons
 - Shortcut grid with favicons and glassmorphism cards
 - The animated WebGL gradient wave background
+- The **3D Room** opens your shortcuts in an interactive, floating glassmorphism space
 
 ## 📄 License
 
