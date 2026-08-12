@@ -373,81 +373,34 @@ function createParticles() {
 function createTitle() {
     titleGroup = new THREE.Group();
 
-    const titleY = dynamicCenterY + (Math.ceil(Math.sqrt(
-        (panels.length || DEFAULT_SHORTCUTS.length)) ) * PANEL_GAP_Y) / 2 + 1.2;
-    titleGroup.position.set(0, titleY, 0);
+    // Place high above the panels and pushed back so it never obstructs the view
+    const titleY = dynamicCenterY + 3.5;
+    titleGroup.position.set(0, titleY, -ARC_RADIUS - 0.5);
 
-    // --- Backing panel (dark glass sign) ---
-    const backingW = 6.5;
-    const backingH = 1.4;
-    const backing = new THREE.Mesh(
-        new THREE.BoxGeometry(backingW, backingH, 0.08),
-        new THREE.MeshStandardMaterial({
-            color: 0x0a0a18,
-            metalness: 0.4,
-            roughness: 0.15,
-            transparent: true,
-            opacity: 0.6,
-            envMapIntensity: 2.0,
-        }),
-    );
-    backing.castShadow = true;
-    titleGroup.add(backing);
-
-    // --- Illuminated edge frame (glowing border) ---
-    const frameMat = new THREE.MeshBasicMaterial({
-        color: 0x8b7fff,
-        transparent: true,
-        opacity: 0.6,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-    });
-    const frame = new THREE.Mesh(
-        new THREE.PlaneGeometry(backingW + 0.15, backingH + 0.15),
-        frameMat,
-    );
-    frame.position.z = -0.05;
-    titleGroup.add(frame);
-
-    // --- Text canvas (high-res, bold, with glow) ---
+    // --- Clean text canvas (sleek, no heavy glow) ---
     const c = document.createElement('canvas');
-    c.width = 2048; c.height = 512;
+    c.width = 2048; c.height = 400;
     const ctx = c.getContext('2d');
 
-    ctx.clearRect(0, 0, 2048, 512);
+    ctx.clearRect(0, 0, 2048, 400);
 
-    // Outer glow layers
-    ctx.shadowColor = '#8b7fff';
-    ctx.shadowBlur = 40;
-    ctx.fillStyle = '#c9aaff';
-    ctx.font = '700 130px Inter, Arial, sans-serif';
+    // Subtle glow
+    ctx.shadowColor = 'rgba(139,127,255,0.6)';
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = '#e8e0ff';
+    ctx.font = '300 110px Inter, Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('QuickLaunch', 1024, 256);
-
-    // Sharper top layer
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('QuickLaunch', 1024, 256);
+    ctx.fillText('QuickLaunch', 1024, 200);
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
 
     const text = new THREE.Mesh(
-        new THREE.PlaneGeometry(backingW - 0.3, backingH - 0.3),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true }),
+        new THREE.PlaneGeometry(4, 0.78),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.7 }),
     );
-    text.position.z = 0.05;
     titleGroup.add(text);
-
-    // --- Title lights ---
-    const titleLightL = new THREE.PointLight(0x5227ff, 3, 4, 2);
-    titleLightL.position.set(-2.5, 0, 1);
-    titleGroup.add(titleLightL);
-
-    const titleLightR = new THREE.PointLight(0xff9ffc, 3, 4, 2);
-    titleLightR.position.set(2.5, 0, 1);
-    titleGroup.add(titleLightR);
 
     scene.add(titleGroup);
 }
@@ -850,11 +803,6 @@ function animate() {
             }
         }
         particleSystem.geometry.attributes.position.needsUpdate = true;
-    }
-
-    // --- Title float ---
-    if (titleGroup) {
-        titleGroup.position.y += Math.sin(elapsed * 0.5) * 0.003 - 0.0015;
     }
 
     // --- Accent light pulse ---
