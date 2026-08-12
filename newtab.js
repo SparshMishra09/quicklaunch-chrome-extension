@@ -367,8 +367,7 @@ function renderShortcuts() {
                 </button>
             </div>
             <div class="shortcut-icon">
-                <img src="${getFaviconUrl(shortcut.url)}" alt="${shortcut.name}" 
-                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <img src="${getFaviconUrl(shortcut.url)}" alt="${shortcut.name}">
                 <div class="fallback-icon" style="display: none;">
                     ${getFallbackIcon(shortcut.name)}
                 </div>
@@ -379,6 +378,16 @@ function renderShortcuts() {
 
     // Add event listeners to shortcuts
     setupShortcutEventListeners();
+
+    // Favicon fallback: MV3 CSP blocks inline onerror attributes, so bind the
+    // error handler here instead. Shows the letter fallback if the icon fails.
+    grid.querySelectorAll('.shortcut-icon img').forEach(img => {
+        img.addEventListener('error', () => {
+            img.style.display = 'none';
+            const fallback = img.nextElementSibling;
+            if (fallback) fallback.style.display = 'flex';
+        });
+    });
 }
 
 // Setup event listeners for shortcuts
@@ -917,7 +926,7 @@ function displaySearchSuggestions(suggestions, query) {
 
         // Left side: entity thumbnail (if available) or search icon
         const leftContent = hasImage
-            ? `<img class="suggestion-image" src="${escapeHtml(suggestion.image)}" alt="" onerror="this.style.display='none'; this.parentElement.querySelector('.suggestion-icon').style.display='block'; this.remove();">
+            ? `<img class="suggestion-image" src="${escapeHtml(suggestion.image)}" alt="">
                <svg class="suggestion-icon" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                    <circle cx="11" cy="11" r="8"></circle>
                    <path d="m21 21-4.35-4.35"></path>
@@ -947,6 +956,17 @@ function displaySearchSuggestions(suggestions, query) {
 
     searchSuggestions.classList.add('active');
     if (searchBox) searchBox.classList.add('has-suggestions');
+
+    // Favicon/thumbnail fallback: MV3 CSP blocks inline onerror attributes, so
+    // bind the error handler here. Falls back to the search icon on failure.
+    searchSuggestions.querySelectorAll('.suggestion-image').forEach(img => {
+        img.addEventListener('error', () => {
+            img.style.display = 'none';
+            const icon = img.parentElement.querySelector('.suggestion-icon');
+            if (icon) icon.style.display = 'block';
+            img.remove();
+        });
+    });
 
     // Click to search
     searchSuggestions.querySelectorAll('.suggestion-item').forEach(item => {

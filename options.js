@@ -74,7 +74,7 @@ function renderShortcutsList() {
         <div class="shortcut-list-item" data-id="${shortcut.id}">
             <div class="shortcut-list-icon">
                 <img src="${getFaviconUrl(shortcut.url)}" alt="${shortcut.name}"
-                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                     class="shortcut-list-favicon">
                 <div class="fallback-icon" style="display: none;">
                     ${getFallbackIcon(shortcut.name)}
                 </div>
@@ -120,6 +120,16 @@ function setupShortcutEventListeners() {
         btn.addEventListener('click', () => {
             const id = btn.dataset.id;
             deleteShortcut(id);
+        });
+    });
+
+    // Favicon fallback: MV3 CSP blocks inline onerror attributes, so bind the
+    // error handler here instead.
+    document.querySelectorAll('.shortcut-list-favicon').forEach(img => {
+        img.addEventListener('error', () => {
+            img.style.display = 'none';
+            const fallback = img.nextElementSibling;
+            if (fallback) fallback.style.display = 'flex';
         });
     });
 }

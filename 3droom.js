@@ -70,6 +70,23 @@ let dynamicCenterY = ARC_CENTER_Y_BASE;
 let lookTarget = new THREE.Vector3(0, ARC_CENTER_Y_BASE, 0);
 let camEnd = new THREE.Vector3(0, 2.5, 9.0);
 
+/**
+ * Compute the panel grid dimensions.
+ *
+ * Panels grow WIDTH-FIRST: new shortcuts stack out to the left and right along
+ * the arc rather than piling upward. This keeps the grid shallow (at most two
+ * rows for typical shortcut counts) so panels never climb up into and clip the
+ * "QuickLaunch" title above.
+ */
+function computeGrid(n) {
+    const PREFERRED_ROWS = 2;   // keep the layout shallow — brand logo stays clear
+    const MAX_WIDE_COLS = 8;    // after the arc is this wide, allow extra rows
+    let numCols = Math.max(2, Math.ceil(n / PREFERRED_ROWS));
+    numCols = Math.min(numCols, MAX_WIDE_COLS);
+    const numRows = Math.ceil(n / numCols);
+    return { numCols, numRows };
+}
+
 // ==================== ENTRY POINT ====================
 
 async function main() {
@@ -83,9 +100,7 @@ async function main() {
 
         // Compute dynamic center Y based on grid height BEFORE building scene
         const n = shortcuts.length;
-        const numCols = Math.min(Math.ceil(Math.sqrt(n)), 6);
-        const numRows = Math.ceil(n / numCols);
-        const totalGridHeight = (numRows - 1) * PANEL_GAP_Y;
+        const totalGridHeight = (computeGrid(n).numRows - 1) * PANEL_GAP_Y;
         const minBottomY = PANEL_H / 2 + FLOOR_MARGIN;
         dynamicCenterY = Math.max(ARC_CENTER_Y_BASE, minBottomY + totalGridHeight / 2);
 
@@ -413,8 +428,7 @@ async function createPanels(shortcuts) {
     }
 
     const n = shortcuts.length;
-    const numCols = Math.min(Math.ceil(Math.sqrt(n)), 6);
-    const numRows = Math.ceil(n / numCols);
+    const { numCols, numRows } = computeGrid(n);
     const arcStep = numCols <= 4 ? 0.28 : 0.22;
 
     const built = shortcuts.map((sc, i) => {
