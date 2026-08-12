@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "QuickLaunch — New Tab Shortcuts",
   "version": "1.0.0",
-  "description": "Replace Chrome's limited new-tab shortcuts with an unlimited, customizable grid of your favorite websites — complete with favicons, search, clock, and drag-and-drop.",
+  "description": "Replace Chrome's limited new-tab shortcuts with an unlimited, customizable grid of your favorite websites — complete with favicons, search, clock, drag-and-drop, and a 3D room viewer.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },

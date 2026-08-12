@@ -1097,3 +1097,8 @@ function initGradientWaves() {
         });
     }
 }
+
+// Open 3D Room
+document.getElementById('open3DRoom')?.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('3droom.html') });
+});
