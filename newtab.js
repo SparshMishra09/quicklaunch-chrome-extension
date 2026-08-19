@@ -454,17 +454,36 @@ function saveUserName() {
     });
 }
 
-// Greeting word based on the user's local time of day.
+// Greeting word + emoji based on the user's local time of day.
+const GREETING_PERIODS = [
+    { period: 'morning',   from: 5,  to: 11, text: 'Good Morning',   emoji: '☀️' },
+    { period: 'afternoon', from: 12, to: 16, text: 'Good Afternoon', emoji: '⛅' },
+    { period: 'evening',   from: 17, to: 20, text: 'Good Evening',   emoji: '🌇' },
+    { period: 'night',     from: 21, to: 4,  text: 'Good Night',     emoji: '🌙' }
+];
+
+function greetingPeriod(hour) {
+    const h = ((hour % 24) + 24) % 24;
+    return GREETING_PERIODS.find((p) => {
+        if (p.from <= p.to) return h >= p.from && h <= p.to;
+        return h >= p.from || h <= p.to;
+    }) || GREETING_PERIODS[3];
+}
+
 function greetingForHour(hour) {
-    if (hour >= 5 && hour < 12) return 'Good Morning';
-    if (hour >= 12 && hour < 17) return 'Good Afternoon';
-    if (hour >= 17 && hour < 21) return 'Good Evening';
-    return 'Good Night';
+    return greetingPeriod(hour).text;
 }
 
 function updateGreeting(hour = new Date().getHours()) {
-    const el = document.getElementById('greetingMessage');
-    if (el) el.textContent = greetingForHour(hour);
+    const p = greetingPeriod(hour);
+    const msg = document.getElementById('greetingMessage');
+    const emoji = document.getElementById('greetingEmoji');
+    if (msg) {
+        msg.textContent = p.text;
+        msg.classList.remove('period-morning', 'period-afternoon', 'period-evening', 'period-night');
+        msg.classList.add('period-' + p.period);
+    }
+    if (emoji) emoji.textContent = p.emoji;
 }
 
 // Lock the greeting panel's width to the name row so long AI headlines can never

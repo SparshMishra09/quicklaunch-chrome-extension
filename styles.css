@@ -88,6 +88,20 @@ body {
     gap: 8px 14px;
 }
 
+/* Groups the greeting emoji + word so a tight layout wraps cleanly between
+   the greeting and the name instead of clipping. */
+.greeting-word {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.greeting-emoji {
+    font-size: 24px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
+}
+
 /* Groups the name wordmark with its emojis + edit button so a tight layout
    wraps cleanly between the greeting word and the name instead of clipping. */
 .greeting-name {
@@ -197,17 +211,37 @@ body {
 }
 
 .greeting-message {
-    font-family: 'Roboto Flex', 'Inter', sans-serif;
-    font-size: 20px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    background: linear-gradient(135deg, #ffffff 10%, #d6c7ff 50%, #7c6cff 100%);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 30px;
+    letter-spacing: 0.5px;
+    line-height: 1.15;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: transparent;
-    filter: drop-shadow(0 2px 10px rgba(139, 92, 246, 0.45));
+}
+
+/* Time-of-day themed gradients + glow for the greeting word */
+.greeting-message.period-morning {
+    background: linear-gradient(120deg, #fff7e0 0%, #ffc46b 90%);
+    filter: drop-shadow(0 2px 12px rgba(255, 196, 107, 0.4));
+}
+
+.greeting-message.period-afternoon {
+    background: linear-gradient(120deg, #ffffff 0%, #8ec5ff 90%);
+    filter: drop-shadow(0 2px 12px rgba(142, 197, 255, 0.35));
+}
+
+.greeting-message.period-evening {
+    background: linear-gradient(120deg, #ffe3c2 0%, #ff9eb5 90%);
+    filter: drop-shadow(0 2px 12px rgba(255, 158, 181, 0.35));
+}
+
+.greeting-message.period-night {
+    background: linear-gradient(120deg, #f0ecff 0%, #b9a7ff 90%);
+    filter: drop-shadow(0 2px 12px rgba(185, 167, 255, 0.45));
 }
 
 /* StrokeText container — hosts the SVG wordmark inside the greeting pill */
