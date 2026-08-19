@@ -223,24 +223,38 @@ body {
     color: transparent;
 }
 
-/* Time-of-day themed gradients + glow for the greeting word */
+/* Time-of-day themed gradients for the greeting word.
+   background-image (not the background shorthand) so it never resets the
+   background-clip: text above. The glow lives on the wrapper via :has(). */
 .greeting-message.period-morning {
-    background: linear-gradient(120deg, #fff7e0 0%, #ffc46b 90%);
-    filter: drop-shadow(0 2px 12px rgba(255, 196, 107, 0.4));
+    background-image: linear-gradient(120deg, #fff7e0 0%, #ffc46b 90%);
 }
 
 .greeting-message.period-afternoon {
-    background: linear-gradient(120deg, #ffffff 0%, #8ec5ff 90%);
-    filter: drop-shadow(0 2px 12px rgba(142, 197, 255, 0.35));
+    background-image: linear-gradient(120deg, #ffffff 0%, #8ec5ff 90%);
 }
 
 .greeting-message.period-evening {
-    background: linear-gradient(120deg, #ffe3c2 0%, #ff9eb5 90%);
-    filter: drop-shadow(0 2px 12px rgba(255, 158, 181, 0.35));
+    background-image: linear-gradient(120deg, #ffe3c2 0%, #ff9eb5 90%);
 }
 
 .greeting-message.period-night {
-    background: linear-gradient(120deg, #f0ecff 0%, #b9a7ff 90%);
+    background-image: linear-gradient(120deg, #f0ecff 0%, #b9a7ff 90%);
+}
+
+.greeting-word:has(.greeting-message.period-morning) {
+    filter: drop-shadow(0 2px 12px rgba(255, 196, 107, 0.4));
+}
+
+.greeting-word:has(.greeting-message.period-afternoon) {
+    filter: drop-shadow(0 2px 12px rgba(142, 197, 255, 0.35));
+}
+
+.greeting-word:has(.greeting-message.period-evening) {
+    filter: drop-shadow(0 2px 12px rgba(255, 158, 181, 0.35));
+}
+
+.greeting-word:has(.greeting-message.period-night) {
     filter: drop-shadow(0 2px 12px rgba(185, 167, 255, 0.45));
 }
 

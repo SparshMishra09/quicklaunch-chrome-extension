@@ -324,21 +324,27 @@ class StrokeText {
     _waitForFontsThenStart() {
         if (this._destroyed) return;
 
-        const begin = () => {
-            if (this._destroyed) return;
-            const changed = this._measure();
-            if (changed || !this._animationSetUp) {
-                this._setupAnimation();
-                this._animationSetUp = true;
-            }
+        // Start the animation exactly once, after the name's font is loaded so
+        // the measurement is stable and the draw never restarts mid-play.
+        const start = () => {
+            if (this._destroyed || this._animationSetUp) return;
+            this._measure();
+            this._setupAnimation();
+            this._animationSetUp = true;
         };
 
         if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(begin).catch(begin);
-            // Safety net in case the font promise never settles
-            setTimeout(begin, 1500);
+            let settled = false;
+            const go = () => {
+                if (settled) return;
+                settled = true;
+                start();
+            };
+            document.fonts.ready.then(go).catch(go);
+            // Hard fallback in case the font promise never settles.
+            setTimeout(go, 3500);
         } else {
-            begin();
+            start();
         }
     }
 
