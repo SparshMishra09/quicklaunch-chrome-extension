@@ -82,9 +82,19 @@ body {
 
 .greeting-text {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 14px;
+    gap: 8px 14px;
+}
+
+/* Groups the name wordmark with its emojis + edit button so a tight layout
+   wraps cleanly between the greeting word and the name instead of clipping. */
+.greeting-name {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
 }
 
 .news-divider {
@@ -188,10 +198,10 @@ body {
 
 .greeting-message {
     font-family: 'Roboto Flex', 'Inter', sans-serif;
-    font-size: 24px;
+    font-size: 20px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 2px;
+    letter-spacing: 1.5px;
     background: linear-gradient(135deg, #ffffff 10%, #d6c7ff 50%, #7c6cff 100%);
     -webkit-background-clip: text;
     background-clip: text;

@@ -393,6 +393,7 @@ let activeRecognition = null;       // active SpeechRecognition instance
 document.addEventListener('DOMContentLoaded', async () => {
     await loadShortcuts();
     await loadUserName();
+    updateGreeting();
     initStrokeText();
     renderShortcuts();
     setupEventListeners();
@@ -453,17 +454,26 @@ function saveUserName() {
     });
 }
 
+// Greeting word based on the user's local time of day.
+function greetingForHour(hour) {
+    if (hour >= 5 && hour < 12) return 'Good Morning';
+    if (hour >= 12 && hour < 17) return 'Good Afternoon';
+    if (hour >= 17 && hour < 21) return 'Good Evening';
+    return 'Good Night';
+}
+
+function updateGreeting(hour = new Date().getHours()) {
+    const el = document.getElementById('greetingMessage');
+    if (el) el.textContent = greetingForHour(hour);
+}
+
 // Lock the greeting panel's width to the name row so long AI headlines can never
 // widen the panel and push the shortcuts column sideways.
 function syncGreetingPanelWidth() {
     const panel = document.querySelector('.greeting-panel');
     const text = document.getElementById('greetingText');
-    if (!panel || !text || !text.children.length) return;
-
-    const gapText = getComputedStyle(text).gap;
-    const gap = parseFloat(gapText) || 14;
-    const intrinsic = Array.from(text.children).reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) + gap * (text.children.length - 1);
-    panel.style.width = `${Math.ceil(intrinsic + 50)}px`;
+    if (!panel || !text || !text.scrollWidth) return;
+    panel.style.width = `${Math.ceil(text.scrollWidth + 50)}px`;
 }
 
 // Initialize the StrokeText effect on the user's name
