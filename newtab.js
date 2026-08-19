@@ -47,7 +47,8 @@ const STROKE_TEXT_DEFAULTS = {
     letterSpacing: -4,
     reverse: false,
     className: '',
-    style: {}
+    style: {},
+    onMeasured: null
 };
 
 class StrokeText {
@@ -205,6 +206,10 @@ class StrokeText {
             this.wipeRect.setAttribute('x', this.box.x);
             this.wipeRect.setAttribute('y', this.box.y);
             this.wipeRect.setAttribute('height', this.box.height);
+        }
+
+        if (typeof this.opts.onMeasured === 'function') {
+            this.opts.onMeasured(this.box);
         }
 
         return true;
@@ -448,6 +453,19 @@ function saveUserName() {
     });
 }
 
+// Lock the greeting panel's width to the name row so long AI headlines can never
+// widen the panel and push the shortcuts column sideways.
+function syncGreetingPanelWidth() {
+    const panel = document.querySelector('.greeting-panel');
+    const text = document.getElementById('greetingText');
+    if (!panel || !text || !text.children.length) return;
+
+    const gapText = getComputedStyle(text).gap;
+    const gap = parseFloat(gapText) || 14;
+    const intrinsic = Array.from(text.children).reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) + gap * (text.children.length - 1);
+    panel.style.width = `${Math.ceil(intrinsic + 50)}px`;
+}
+
 // Initialize the StrokeText effect on the user's name
 function initStrokeText() {
     const container = document.getElementById('textPressureContainer');
@@ -468,7 +486,8 @@ function initStrokeText() {
         fillMode: 'wipe',
         fontSize: 30,
         fontWeight: 800,
-        letterSpacing: -0.5
+        letterSpacing: -0.5,
+        onMeasured: syncGreetingPanelWidth
     });
 }
 
