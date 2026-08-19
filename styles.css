@@ -64,19 +64,116 @@ body {
     margin-top: -10vh;
 }
 
+/* Expanded glass panel: holds the logo pill on top and live AI news below */
+.greeting-panel {
+    width: 100%;
+    max-width: 560px;
+    padding: 16px 22px 18px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 30px;
+    box-shadow: 0 16px 48px -12px rgba(0, 0, 0, 0.35),
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
 .greeting-text {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 14px;
-    padding: 14px 28px;
+    padding: 10px 24px;
     background: rgba(255, 255, 255, 0.10);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 28px;
+    border-radius: 24px;
     box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25),
                 inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+}
+
+.news-divider {
+    height: 1px;
+    margin: 14px 0 12px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+}
+
+/* AI News card inside the greeting panel */
+.news-card {
+    min-height: 78px;
+}
+
+.news-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.news-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.news-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff5c7a;
+    box-shadow: 0 0 0 0 rgba(255, 92, 122, 0.6);
+    animation: newsPulse 2s ease-in-out infinite;
+}
+
+@keyframes newsPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 92, 122, 0.5); }
+    50%      { box-shadow: 0 0 0 6px rgba(255, 92, 122, 0); }
+}
+
+.news-source-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.45);
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.news-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.news-headline {
+    font-size: 15.5px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.95);
+    text-decoration: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.2s var(--ease-smooth);
+    will-change: opacity, transform;
+}
+
+.news-headline:hover {
+    color: #cbb9ff;
+}
+
+.news-meta {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.45);
+    font-weight: 400;
+    will-change: opacity, transform;
 }
 
 .greeting-icon {
@@ -91,32 +188,45 @@ body {
 }
 
 .greeting-message {
-    font-size: 19px;
-    color: rgba(255, 255, 255, 0.85);
-    font-weight: 300;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-    letter-spacing: 0.3px;
+    font-family: 'Roboto Flex', 'Inter', sans-serif;
+    font-size: 21px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.6px;
+    background: linear-gradient(135deg, #ffffff 15%, #cbb9ff 55%, #8ea5ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
 }
 
-/* TextPressure container — variable font name that morphs with cursor proximity */
-.text-pressure-container {
-    font-family: 'Roboto Flex', sans-serif;
-    text-transform: uppercase;
-    font-size: 26px;
-    line-height: 1;
-    font-weight: 100;
-    color: #fff;
-    letter-spacing: -0.5px;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-    user-select: none;
-    white-space: nowrap;
+/* StrokeText container — hosts the SVG wordmark inside the greeting pill */
+.stroke-text-host {
     display: inline-flex;
     align-items: center;
+    line-height: 0;
 }
 
-.text-pressure-container span {
-    display: inline-block;
-    will-change: font-variation-settings;
+/* StrokeText (React Bits port) */
+.stroke-text {
+    display: block;
+    width: 100%;
+    line-height: 0;
+}
+
+.stroke-text--hover {
+    cursor: pointer;
+}
+
+.stroke-text__svg {
+    display: block;
+    width: 100%;
+    height: var(--stroke-text-height, 160px);
+}
+
+.stroke-text__stroke,
+.stroke-text__fill {
+    user-select: none;
 }
 
 .edit-name-btn {
@@ -321,6 +431,55 @@ body {
     padding: 20px;
     position: relative;
     z-index: 1;
+}
+
+/* When there are many shortcuts (spilling into the third row), the vertically
+   centred layout pushes the greeting logo up under the browser's top bar. Switch
+   to a side-by-side grid so the logo always sits visibly on the left of the tiles. */
+.container.many-shortcuts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        "greeting search"
+        "greeting shortcuts";
+    column-gap: 48px;
+    row-gap: 34px;
+    align-items: center;
+    justify-items: center;
+    align-content: safe center;
+    justify-content: safe center;
+}
+
+.container.many-shortcuts .greeting-section {
+    grid-area: greeting;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.container.many-shortcuts .greeting-panel {
+    max-width: 340px;
+}
+
+.container.many-shortcuts .search-section {
+    grid-area: search;
+    margin-bottom: 0;
+}
+
+.container.many-shortcuts .shortcuts-section {
+    grid-area: shortcuts;
+    margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+    .container.many-shortcuts {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "greeting"
+            "search"
+            "shortcuts";
+        row-gap: 28px;
+        column-gap: 0;
+    }
 }
 
 .logo-section {

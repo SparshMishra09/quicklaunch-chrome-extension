@@ -14,159 +14,359 @@ let editingId = null;
 let userName = 'Sparsh Mishra';
 let searchDebounceTimer = null;
 
+// Maximum characters allowed for the editable greeting name — keeps the
+// StrokeText wordmark from overflowing the greeting panel.
+const MAX_NAME_LENGTH = 22;
+
 // Check whether the Chrome extension storage API is available
 function hasChromeStorage() {
     return typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 }
 
-// ==================== TextPressure ====================
-// Vanilla JS port of the React Bits TextPressure component.
-// Splits text into character spans and morphs the variable-font axes
-// (weight, width, italic) based on cursor proximity — creating a
-// "pressure" effect where nearby characters expand and darken.
-// Original: https://codepen.io/JuanFuentes/full/rgXKGQ
+// ==================== StrokeText ====================
+// Vanilla JS port of the React Bits StrokeText component.
+// Renders the user's name as SVG glyphs whose outlines draw on with GSAP,
+// then a fill floods in (fade or left-to-right wipe).
+// Original: https://reactbits.dev
 
-const TP_dist = (a, b) => {
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    return Math.sqrt(dx * dx + dy * dy);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const STROKE_TEXT_DEFAULTS = {
+    text: 'Draw Attention',
+    strokeColor: '#A78BFA',
+    fillColor: '#F8FAFC',
+    strokeWidth: 1.4,
+    drawDuration: 1.6,
+    fillDelay: 0.2,
+    stagger: 0.05,
+    ease: 'power2.out',
+    trigger: 'mount',
+    fillMode: 'wipe',
+    fontSize: 128,
+    fontWeight: 800,
+    letterSpacing: -4,
+    reverse: false,
+    className: '',
+    style: {}
 };
 
-const TP_getAttr = (distance, maxDist, minVal, maxVal) => {
-    const val = maxVal - Math.abs((maxVal * distance) / maxDist);
-    return Math.max(minVal, val + minVal);
-};
-
-class TextPressure {
-    constructor(container, text, options = {}) {
+class StrokeText {
+    constructor(container, options = {}) {
         this.container = container;
-        this.text = text;
-        this.options = Object.assign({
-            fontFamily: 'Roboto Flex',
-            width: true,
-            weight: true,
-            italic: true,
-            alpha: false,
-            textColor: '#ffffff',
-            flex: false,
-            stroke: false,
-            strokeColor: '#FF0000',
-            scale: false
-        }, options);
+        this.opts = Object.assign({}, STROKE_TEXT_DEFAULTS, options);
 
-        this.mouse = { x: 0, y: 0 };
-        this.cursor = { x: 0, y: 0 };
-        this.spans = [];
-        this.rafId = null;
+        this.characters = this._charsOf(this.opts.text);
+        this.dash = Math.max(this.opts.fontSize * 7, 200);
+        this.box = null;
+        this.timeline = null;
+        this.scrollTrigger = null;
+        this.removeHover = null;
+        this._animationSetUp = false;
+        this._destroyed = false;
 
-        this._onMouseMove = this._onMouseMove.bind(this);
-        this._onTouchMove = this._onTouchMove.bind(this);
-        this._animate = this._animate.bind(this);
-        this._onResize = null;
+        this.wipeId = 'stroke-text-wipe-' + Math.random().toString(36).slice(2, 10);
 
-        this.init();
+        this.fillEnabled = this.opts.fillMode !== 'none';
+        this.useWipe = this.fillEnabled && this.opts.fillMode === 'wipe';
+        this.fillDuration = Math.max(0.4, this.opts.drawDuration * 0.5);
+
+        this._buildDom();
+        this._waitForFontsThenStart();
     }
 
-    init() {
-        this.render();
-        this._setupListeners();
-        this._animate();
+    _charsOf(text) {
+        return Array.from(String(text ?? '').toUpperCase());
     }
 
-    render() {
-        this.container.innerHTML = '';
-        const chars = this.text.split('');
-        this.spans = [];
-        chars.forEach((char, i) => {
-            const span = document.createElement('span');
-            span.textContent = char;
-            span.dataset.char = char;
-            this.container.appendChild(span);
-            this.spans[i] = span;
-        });
+    _buildDom() {
+        // Root wrapper
+        this.root = document.createElement('span');
+        this.root.className = 'stroke-text' +
+            (this.opts.trigger === 'hover' ? ' stroke-text--hover' : '') +
+            (this.opts.className ? ' ' + this.opts.className : '');
+        this.root.setAttribute('role', 'img');
+        this.root.setAttribute('aria-label', this.characters.join(''));
+        Object.assign(this.root.style, this.opts.style);
+        this.root.style.setProperty('--stroke-text-height', `${Math.round(this.opts.fontSize * 1.3)}px`);
+
+        // SVG
+        this.svg = document.createElementNS(SVG_NS, 'svg');
+        this.svg.setAttribute('class', 'stroke-text__svg');
+        this.svg.setAttribute('viewBox', `0 ${-this.opts.fontSize} 600 ${this.opts.fontSize * 1.3}`);
+        this.svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        this.svg.setAttribute('aria-hidden', 'true');
+
+        // Wipe clipPath
+        if (this.useWipe) {
+            this.defs = document.createElementNS(SVG_NS, 'defs');
+            this.clipPath = document.createElementNS(SVG_NS, 'clipPath');
+            this.clipPath.setAttribute('id', this.wipeId);
+            this.clipPath.setAttribute('clipPathUnits', 'userSpaceOnUse');
+            this.wipeRect = document.createElementNS(SVG_NS, 'rect');
+            this.wipeRect.setAttribute('x', 0);
+            this.wipeRect.setAttribute('y', 0);
+            this.wipeRect.setAttribute('width', 0);
+            this.wipeRect.setAttribute('height', 0);
+            this.clipPath.appendChild(this.wipeRect);
+            this.defs.appendChild(this.clipPath);
+            this.svg.appendChild(this.defs);
+        }
+
+        // Stroke (outline) text layer
+        this.strokeText = document.createElementNS(SVG_NS, 'text');
+        this.strokeText.setAttribute('class', 'stroke-text__stroke');
+        this.strokeText.setAttribute('x', 0);
+        this.strokeText.setAttribute('y', 0);
+        this.strokeText.setAttribute('fill', 'none');
+        this.strokeText.setAttribute('stroke', this.opts.strokeColor);
+        this.strokeText.setAttribute('stroke-width', this.opts.strokeWidth);
+        this.strokeText.setAttribute('stroke-linejoin', 'round');
+        this.strokeText.setAttribute('stroke-linecap', 'round');
+        this._applyFontStyle(this.strokeText);
+
+        // Fill text layer
+        this.fillText = document.createElementNS(SVG_NS, 'text');
+        this.fillText.setAttribute('class', 'stroke-text__fill');
+        this.fillText.setAttribute('x', 0);
+        this.fillText.setAttribute('y', 0);
+        this.fillText.setAttribute('fill', this.opts.fillColor);
+        this.fillText.setAttribute('stroke', 'none');
+        this._applyFontStyle(this.fillText);
+
+        this._renderCharacters();
+
+        this.svg.appendChild(this.strokeText);
+        this.svg.appendChild(this.fillText);
+        this.root.appendChild(this.svg);
+        this.container.appendChild(this.root);
     }
 
-    _setupListeners() {
-        window.addEventListener('mousemove', this._onMouseMove);
-        window.addEventListener('touchmove', this._onTouchMove, { passive: true });
+    _applyFontStyle(node) {
+        node.style.fontFamily = "'Roboto Flex', sans-serif";
+        node.style.fontSize = `${this.opts.fontSize}px`;
+        node.style.fontWeight = this.opts.fontWeight;
+        node.style.letterSpacing = `${this.opts.letterSpacing}px`;
+        node.style.textTransform = 'uppercase';
+    }
 
-        // Initialize mouse position to center of container
-        const rect = this.container.getBoundingClientRect();
-        this.mouse.x = rect.left + rect.width / 2;
-        this.mouse.y = rect.top + rect.height / 2;
-        this.cursor.x = this.mouse.x;
-        this.cursor.y = this.mouse.y;
-
-        // Debounced resize
-        let resizeTimer;
-        this._onResize = () => {
-            clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(() => { /* no-op; fixed font size */ }, 100);
+    _renderCharacters() {
+        const rebuild = (parent, attr) => {
+            parent.textContent = '';
+            this.characters.forEach((char, index) => {
+                const tspan = document.createElementNS(SVG_NS, 'tspan');
+                tspan.setAttribute(attr, '');
+                tspan.textContent = char;
+                parent.appendChild(tspan);
+            });
         };
-        window.addEventListener('resize', this._onResize);
+        if (this.strokeText) rebuild(this.strokeText, 'data-stroke-char');
+        if (this.fillText) rebuild(this.fillText, 'data-fill-char');
     }
 
-    _onMouseMove(e) {
-        this.cursor.x = e.clientX;
-        this.cursor.y = e.clientY;
+    _measure() {
+        if (this._destroyed || !this.svg.isConnected) return false;
+        let bbox;
+        try {
+            bbox = this.strokeText.getBBox();
+        } catch (err) {
+            return false;
+        }
+        if (!bbox || !bbox.width) return false;
+
+        const pad = Math.max(Number(this.opts.strokeWidth) || 1, this.opts.fontSize * 0.1);
+        const next = {
+            x: bbox.x - pad,
+            y: bbox.y - pad,
+            width: bbox.width + pad * 2,
+            height: bbox.height + pad * 2
+        };
+
+        if (
+            this.box &&
+            Math.abs(this.box.x - next.x) < 0.5 &&
+            Math.abs(this.box.width - next.width) < 0.5 &&
+            Math.abs(this.box.y - next.y) < 0.5
+        ) {
+            return false;
+        }
+        this.box = next;
+
+        this.svg.setAttribute('viewBox', `${this.box.x} ${this.box.y} ${this.box.width} ${this.box.height}`);
+        this.svg.style.width = `${this.box.width}px`;
+        this.svg.style.height = `${this.box.height}px`;
+
+        if (this.wipeRect) {
+            this.wipeRect.setAttribute('x', this.box.x);
+            this.wipeRect.setAttribute('y', this.box.y);
+            this.wipeRect.setAttribute('height', this.box.height);
+        }
+
+        return true;
     }
 
-    _onTouchMove(e) {
-        const t = e.touches[0];
-        this.cursor.x = t.clientX;
-        this.cursor.y = t.clientY;
+    _targets() {
+        const fills = this.fillText ? Array.from(this.fillText.querySelectorAll('[data-fill-char]')) : [];
+        return [
+            ...Array.from(this.strokeText.querySelectorAll('[data-stroke-char]')),
+            ...fills,
+            this.wipeRect
+        ].filter(Boolean);
     }
 
-    _animate() {
-        // Smooth mouse interpolation (lerp)
-        this.mouse.x += (this.cursor.x - this.mouse.x) / 15;
-        this.mouse.y += (this.cursor.y - this.mouse.y) / 15;
+    _setStart() {
+        const strokes = Array.from(this.strokeText.querySelectorAll('[data-stroke-char]'));
+        const fills = Array.from(this.fillText.querySelectorAll('[data-fill-char]'));
+        gsap.set(strokes, { strokeDasharray: this.dash, strokeDashoffset: this.dash });
+        gsap.set(fills, { opacity: this.useWipe ? 1 : 0 });
+        if (this.wipeRect) gsap.set(this.wipeRect, { attr: { width: 0 } });
+    }
 
-        const rect = this.container.getBoundingClientRect();
-        const maxDist = rect.width / 2;
+    _setEnd() {
+        const strokes = Array.from(this.strokeText.querySelectorAll('[data-stroke-char]'));
+        const fills = Array.from(this.fillText.querySelectorAll('[data-fill-char]'));
+        gsap.set(strokes, { strokeDasharray: this.dash, strokeDashoffset: 0 });
+        gsap.set(fills, { opacity: this.fillEnabled ? 1 : 0 });
+        if (this.wipeRect) gsap.set(this.wipeRect, { attr: { width: this.fillEnabled ? this.box.width : 0 } });
+    }
 
-        this.spans.forEach(span => {
-            if (!span) return;
-            const sRect = span.getBoundingClientRect();
-            const charCenter = {
-                x: sRect.x + sRect.width / 2,
-                y: sRect.y + sRect.height / 2
-            };
-            const d = TP_dist(this.mouse, charCenter);
+    _buildTimeline() {
+        this._setStart();
+        const strokes = Array.from(this.strokeText.querySelectorAll('[data-stroke-char]'));
+        const fills = Array.from(this.fillText.querySelectorAll('[data-fill-char]'));
 
-            const wdth = this.options.width ? Math.floor(TP_getAttr(d, maxDist, 5, 200)) : 100;
-            const wght = this.options.weight ? Math.floor(TP_getAttr(d, maxDist, 100, 900)) : 400;
-            const italVal = this.options.italic ? TP_getAttr(d, maxDist, 0, 1).toFixed(2) : 0;
-            const alphaVal = this.options.alpha ? TP_getAttr(d, maxDist, 0, 1).toFixed(2) : 1;
-
-            const newSettings = `'wght' ${wght}, 'wdth' ${wdth}, 'ital' ${italVal}`;
-            if (span.style.fontVariationSettings !== newSettings) {
-                span.style.fontVariationSettings = newSettings;
-            }
-            if (this.options.alpha && span.style.opacity !== alphaVal) {
-                span.style.opacity = alphaVal;
-            }
+        const tl = gsap.timeline({
+            paused: true,
+            repeat: this.opts.trigger === 'loop' ? -1 : 0,
+            repeatDelay: this.opts.trigger === 'loop' ? 0.9 : 0,
+            defaults: { overwrite: 'auto' }
         });
 
-        this.rafId = requestAnimationFrame(this._animate);
+        const staggerConfig = this.opts.reverse ? { each: this.opts.stagger, from: 'end' } : this.opts.stagger;
+
+        tl.to(strokes, {
+            strokeDashoffset: 0,
+            duration: this.opts.drawDuration,
+            ease: this.opts.ease,
+            stagger: staggerConfig
+        }, 0);
+
+        if (this.useWipe && this.wipeRect) {
+            tl.to(this.wipeRect, {
+                attr: { width: this.box.width },
+                duration: this.fillDuration,
+                ease: 'power2.inOut'
+            }, this.opts.drawDuration + this.opts.fillDelay);
+        } else if (this.fillEnabled) {
+            tl.to(fills, {
+                opacity: 1,
+                duration: this.fillDuration,
+                ease: 'power2.out',
+                stagger: staggerConfig
+            }, this.opts.drawDuration + this.opts.fillDelay);
+        }
+
+        return tl;
+    }
+
+    _setupAnimation() {
+        if (this._destroyed || !this.box || typeof gsap === 'undefined') {
+            if (typeof gsap !== 'undefined' && this.box) this._setEnd();
+            return;
+        }
+
+        this._cleanupAnimation();
+
+        const prefersReducedMotion =
+            typeof window !== 'undefined' && window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (prefersReducedMotion) {
+            this._setEnd();
+            return;
+        }
+
+        const play = () => {
+            this.timeline?.kill();
+            this.timeline = this._buildTimeline();
+            this.timeline.play(0);
+        };
+
+        if (this.opts.trigger === 'hover') {
+            this._setEnd();
+            this.removeHover = () => this.root.removeEventListener('pointerenter', play);
+            this.root.addEventListener('pointerenter', play);
+        } else {
+            this.timeline = this._buildTimeline();
+            if (this.opts.trigger === 'scroll' && typeof ScrollTrigger !== 'undefined') {
+                this.scrollTrigger = ScrollTrigger.create({
+                    trigger: this.root,
+                    start: 'top 82%',
+                    once: true,
+                    onEnter: () => this.timeline?.play(0)
+                });
+            } else {
+                this.timeline.play(0);
+            }
+        }
+    }
+
+    _waitForFontsThenStart() {
+        if (this._destroyed) return;
+
+        const begin = () => {
+            if (this._destroyed) return;
+            const changed = this._measure();
+            if (changed || !this._animationSetUp) {
+                this._setupAnimation();
+                this._animationSetUp = true;
+            }
+        };
+
+        if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(begin).catch(begin);
+            // Safety net in case the font promise never settles
+            setTimeout(begin, 1500);
+        } else {
+            begin();
+        }
     }
 
     updateText(newText) {
-        this.text = newText;
-        this.render();
+        this.opts.text = newText;
+        this.characters = this._charsOf(newText);
+        this._renderCharacters();
+        this.root.setAttribute('aria-label', this.characters.join(''));
+        this._measure();
+        this._setupAnimation();
+    }
+
+    _cleanupAnimation() {
+        if (this.removeHover) {
+            this.removeHover();
+            this.removeHover = null;
+        }
+        if (this.scrollTrigger) {
+            this.scrollTrigger.kill();
+            this.scrollTrigger = null;
+        }
+        if (this.timeline) {
+            this.timeline.kill();
+            this.timeline = null;
+        }
+        if (typeof gsap !== 'undefined') {
+            gsap.killTweensOf(this._targets());
+        }
     }
 
     destroy() {
-        if (this.rafId) cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-        window.removeEventListener('mousemove', this._onMouseMove);
-        window.removeEventListener('touchmove', this._onTouchMove);
-        if (this._onResize) window.removeEventListener('resize', this._onResize);
+        this._destroyed = true;
+        this._cleanupAnimation();
+        this.root?.remove();
     }
 }
 
-// Global TextPressure instance for the user name
-let textPressureInstance = null;
+// Global StrokeText instance for the user name
+let strokeTextInstance = null;
 
 // Search state
 let searchState = {
@@ -182,10 +382,11 @@ let activeRecognition = null;       // active SpeechRecognition instance
 document.addEventListener('DOMContentLoaded', async () => {
     await loadShortcuts();
     await loadUserName();
-    initTextPressure();
+    initStrokeText();
     renderShortcuts();
     setupEventListeners();
     initGradientWaves();
+    initNews();
 });
 
 // Load shortcuts from Chrome storage
@@ -223,7 +424,7 @@ async function loadUserName() {
     return new Promise((resolve) => {
         chrome.storage.local.get(['userName'], (result) => {
             if (result.userName && result.userName.trim() !== '') {
-                userName = result.userName;
+                userName = result.userName.trim().slice(0, MAX_NAME_LENGTH);
             } else {
                 userName = 'Sparsh Mishra';
                 saveUserName();
@@ -241,28 +442,34 @@ function saveUserName() {
     });
 }
 
-// Initialize the TextPressure effect on the user's name
-function initTextPressure() {
+// Initialize the StrokeText effect on the user's name
+function initStrokeText() {
     const container = document.getElementById('textPressureContainer');
     if (!container) return;
-    if (textPressureInstance) {
-        textPressureInstance.destroy();
+    if (strokeTextInstance) {
+        strokeTextInstance.destroy();
     }
-    textPressureInstance = new TextPressure(container, userName, {
-        fontFamily: 'Roboto Flex',
-        textColor: '#ffffff',
-        width: true,
-        weight: true,
-        italic: true,
-        alpha: false,
-        flex: false
+    strokeTextInstance = new StrokeText(container, {
+        text: userName,
+        strokeColor: '#A78BFA',
+        fillColor: '#FFFFFF',
+        strokeWidth: 1.6,
+        drawDuration: 1.5,
+        fillDelay: 0.2,
+        stagger: 0.04,
+        ease: 'power2.out',
+        trigger: 'mount',
+        fillMode: 'wipe',
+        fontSize: 27,
+        fontWeight: 800,
+        letterSpacing: -0.5
     });
 }
 
 // Update the displayed user name
 function updateUserNameDisplay() {
-    if (textPressureInstance) {
-        textPressureInstance.updateText(userName);
+    if (strokeTextInstance) {
+        strokeTextInstance.updateText(userName);
     }
 }
 
@@ -275,16 +482,17 @@ function setupNameEditing() {
         const container = document.getElementById('textPressureContainer');
         if (!container) return;
 
-        // Destroy TextPressure so the animation loop stops while editing
-        if (textPressureInstance) {
-            textPressureInstance.destroy();
-            textPressureInstance = null;
+        // Destroy StrokeText so the draw animation stops while editing
+        if (strokeTextInstance) {
+            strokeTextInstance.destroy();
+            strokeTextInstance = null;
         }
 
         // Replace the container with an input field
         const input = document.createElement('input');
         input.type = 'text';
         input.value = userName;
+        input.maxLength = MAX_NAME_LENGTH;
         input.className = 'name-edit-input';
         input.id = 'textPressureContainer';
 
@@ -293,18 +501,18 @@ function setupNameEditing() {
         input.select();
 
         const saveName = () => {
-            const newName = input.value.trim();
+            const newName = input.value.trim().slice(0, MAX_NAME_LENGTH);
             if (newName && newName !== userName) {
                 userName = newName;
                 saveUserName();
             }
 
-            // Recreate the container and reinitialize TextPressure
+            // Recreate the container and reinitialize StrokeText
             const newContainer = document.createElement('span');
             newContainer.id = 'textPressureContainer';
-            newContainer.className = 'text-pressure-container';
+            newContainer.className = 'stroke-text-host';
             input.replaceWith(newContainer);
-            initTextPressure();
+            initStrokeText();
         };
 
         input.addEventListener('blur', saveName);
@@ -388,6 +596,34 @@ function renderShortcuts() {
             if (fallback) fallback.style.display = 'flex';
         });
     });
+
+    updateLayout();
+}
+
+// Keep the greeting logo visible: once the shortcuts spill into the third row
+// the vertically-centred layout would push the logo up under the browser's
+// top bar, so we switch to a side-by-side layout (logo on the left).
+function updateLayout() {
+    const container = document.querySelector('.container');
+    const grid = document.getElementById('shortcutsGrid');
+    if (!container || !grid) return;
+
+    const items = grid.querySelectorAll('.shortcut-item');
+    if (items.length === 0) {
+        container.classList.remove('many-shortcuts');
+        return;
+    }
+
+    // Measure how many shortcut tiles actually fit on one row
+    const itemWidth = items[0].offsetWidth;
+    const gap = parseFloat(getComputedStyle(grid).gap) || 0;
+    const padLeft = parseFloat(getComputedStyle(grid).paddingLeft) || 0;
+    const padRight = parseFloat(getComputedStyle(grid).paddingRight) || 0;
+    const usable = grid.clientWidth - padLeft - padRight;
+    const perRow = Math.max(1, Math.floor((usable + gap) / (itemWidth + gap)));
+    const rows = Math.ceil(items.length / perRow);
+
+    container.classList.toggle('many-shortcuts', rows > 2);
 }
 
 // Setup event listeners for shortcuts
@@ -564,6 +800,9 @@ function setupEventListeners() {
             }
         });
     }
+
+    // Re-evaluate the layout when the window resizes
+    window.addEventListener('resize', updateLayout);
 }
 
 // Modal functions
@@ -1116,6 +1355,168 @@ function initGradientWaves() {
             grainIntensity: 0.05
         });
     }
+}
+
+// ==================== AI News ====================
+// Fetches the latest AI industry headlines from a chain of free sources and
+// cycles through them inside the greeting panel with a smooth GSAP transition.
+
+const NEWS_SOURCES = [
+    { name: 'Google News', type: 'rss', build: () =>
+        'https://news.google.com/rss/search?q=artificial+intelligence&hl=en-US&gl=US&ceid=US:en' },
+    { name: 'Hacker News', type: 'hn', build: () =>
+        'https://hn.algolia.com/api/v1/search_by_date?query=artificial%20intelligence&tags=story&hitsPerPage=20' },
+    { name: 'TechCrunch', type: 'rss', build: () =>
+        'https://techcrunch.com/category/artificial-intelligence/feed/' },
+    { name: 'VentureBeat', type: 'rss', build: () =>
+        'https://venturebeat.com/category/ai/feed/' }
+];
+
+const NEWS_INTERVAL_MS = 7000;
+
+let newsItems = [];
+let newsIndex = 0;
+let newsTimer = null;
+
+// Try each source in order until one yields enough items.
+async function fetchNews() {
+    for (const source of NEWS_SOURCES) {
+        try {
+            const res = await fetch(source.build(), { cache: 'no-store' });
+            if (!res.ok) continue;
+            const raw = await res.text();
+            const items = source.type === 'rss' ? parseRssNews(raw) : parseHnNews(raw);
+            if (items.length >= 5) {
+                newsItems = dedupeNews(items);
+                return;
+            }
+        } catch (err) {
+            console.warn('News source failed (' + source.name + '):', err);
+        }
+    }
+}
+
+function parseRssNews(xml) {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    if (doc.querySelector('parsererror')) return [];
+    return Array.from(doc.querySelectorAll('item')).slice(0, 14).map(item => {
+        const title = item.querySelector('title')?.textContent?.trim();
+        const link = item.querySelector('link')?.textContent?.trim();
+        if (!title || !link) return null;
+        const source = item.querySelector('source')?.textContent?.trim() || 'AI News';
+        const pubDate = item.querySelector('pubDate')?.textContent;
+        return { title, url: link, source, time: new Date(pubDate) };
+    }).filter(Boolean);
+}
+
+function parseHnNews(json) {
+    try {
+        const data = JSON.parse(json);
+        return (data.hits || []).slice(0, 14).map(hit => ({
+            title: (hit.title || hit.story_title || '').trim(),
+            url: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
+            source: 'Hacker News',
+            time: new Date(hit.created_at)
+        })).filter(h => h.title);
+    } catch (err) {
+        return [];
+    }
+}
+
+function dedupeNews(items) {
+    const seen = new Set();
+    return items.filter(item => {
+        const key = item.title.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
+function timeAgo(date) {
+    if (!date || isNaN(date.getTime())) return '';
+    const s = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (s < 60) return 'just now';
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ago';
+    const d = Math.floor(h / 24);
+    return d + 'd ago';
+}
+
+function setNews(item) {
+    const headline = document.getElementById('newsHeadline');
+    const meta = document.getElementById('newsMeta');
+    const sourceLabel = document.getElementById('newsSourceLabel');
+    if (headline) {
+        headline.textContent = item.title;
+        headline.href = item.url;
+        headline.title = item.title;
+    }
+    if (meta) meta.textContent = timeAgo(item.time);
+    if (sourceLabel) sourceLabel.textContent = item.source;
+}
+
+// Crossfade between the current headline and the next one.
+function rotateNews() {
+    if (newsItems.length === 0) return;
+    const headline = document.getElementById('newsHeadline');
+    const meta = document.getElementById('newsMeta');
+    const next = newsItems[newsIndex % newsItems.length];
+    newsIndex += 1;
+
+    if (!headline) return;
+
+    const fadeOut = () => {
+        if (typeof gsap !== 'undefined') {
+            gsap.to([headline, meta], {
+                opacity: 0,
+                y: -8,
+                duration: 0.28,
+                ease: 'power2.in',
+                onComplete: () => {
+                    setNews(next);
+                    gsap.fromTo([headline, meta], { opacity: 0, y: 10 }, {
+                        opacity: 1,
+                        y: 0,
+                        duration: 0.34,
+                        ease: 'power2.out'
+                    });
+                }
+            });
+        } else {
+            setNews(next);
+        }
+    };
+
+    // First transition: fade in the freshly-loaded headline.
+    if (!headline.dataset.ready) {
+        headline.dataset.ready = '1';
+        setNews(next);
+        if (typeof gsap !== 'undefined') {
+            gsap.fromTo([headline, meta], { opacity: 0, y: 10 }, {
+                opacity: 1, y: 0, duration: 0.4, ease: 'power2.out'
+            });
+        }
+        return;
+    }
+    fadeOut();
+}
+
+async function initNews() {
+    await fetchNews();
+    const headline = document.getElementById('newsHeadline');
+    const meta = document.getElementById('newsMeta');
+
+    if (newsItems.length === 0) {
+        if (headline) headline.textContent = 'Could not load AI news right now.';
+        if (meta) meta.textContent = 'Try again on the next new tab.';
+        return;
+    }
+
+    rotateNews();
+    newsTimer = setInterval(rotateNews, NEWS_INTERVAL_MS);
 }
 
 // Open 3D Room

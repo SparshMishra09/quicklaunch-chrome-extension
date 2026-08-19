@@ -17,17 +17,33 @@
     <!-- Main Content -->
     <div class="container">
         <div class="greeting-section logo-section">
-            <div class="greeting-text" id="greetingText">
-                <span class="greeting-message">Hi</span>
-                <span class="name-emoji">✨</span>
-                <span id="textPressureContainer" class="text-pressure-container"></span>
-                <span class="name-emoji">✨</span>
-                <button class="edit-name-btn" id="editNameBtn" title="Edit name">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 20h9"></path>
-                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-                    </svg>
-                </button>
+            <div class="greeting-panel">
+                <div class="greeting-text" id="greetingText">
+                    <span class="greeting-message">Hi</span>
+                    <span class="name-emoji">✨</span>
+                    <span id="textPressureContainer" class="stroke-text-host"></span>
+                    <span class="name-emoji">✨</span>
+                    <button class="edit-name-btn" id="editNameBtn" title="Edit name">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="news-divider"></div>
+                <div class="news-card">
+                    <div class="news-card-header">
+                        <div class="news-card-title">
+                            <span class="news-live-dot"></span>
+                            Latest AI News
+                        </div>
+                        <span class="news-source-label" id="newsSourceLabel">—</span>
+                    </div>
+                    <div class="news-card-body">
+                        <a class="news-headline" id="newsHeadline" href="#" target="_blank" rel="noopener">Loading latest AI news…</a>
+                        <div class="news-meta" id="newsMeta">—</div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -114,6 +130,8 @@
         </div>
     </div>
 
+    <script src="vendor/gsap/gsap.min.js"></script>
+    <script src="vendor/gsap/ScrollTrigger.min.js"></script>
     <script src="gradient-waves.js"></script>
     <script src="newtab.js"></script>
 </body>
