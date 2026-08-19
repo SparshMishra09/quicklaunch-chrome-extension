@@ -96,6 +96,12 @@ class StrokeText {
         this.svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
         this.svg.setAttribute('aria-hidden', 'true');
 
+        // Initial inline size so the wordmark never balloons before measurement
+        const initialW = Math.max(40, Math.round(this.characters.length * this.opts.fontSize * 0.62 + this.opts.fontSize * 0.2));
+        const initialH = Math.round(this.opts.fontSize * 1.3);
+        this.svg.style.width = `${initialW}px`;
+        this.svg.style.height = `${initialH}px`;
+
         // Wipe clipPath
         if (this.useWipe) {
             this.defs = document.createElementNS(SVG_NS, 'defs');
@@ -452,15 +458,15 @@ function initStrokeText() {
     strokeTextInstance = new StrokeText(container, {
         text: userName,
         strokeColor: '#A78BFA',
-        fillColor: '#FFFFFF',
-        strokeWidth: 1.6,
-        drawDuration: 1.5,
-        fillDelay: 0.2,
-        stagger: 0.04,
+        fillColor: '#F8FAFC',
+        strokeWidth: 2.4,
+        drawDuration: 1.8,
+        fillDelay: 0.35,
+        stagger: 0.05,
         ease: 'power2.out',
         trigger: 'mount',
         fillMode: 'wipe',
-        fontSize: 27,
+        fontSize: 30,
         fontWeight: 800,
         letterSpacing: -0.5
     });
