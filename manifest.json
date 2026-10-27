@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "QuickLaunch — New Tab Shortcuts",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Replace Chrome's limited new-tab shortcuts with an unlimited, customizable grid of your favorite websites — complete with favicons, search, clock, drag-and-drop, and a 3D room viewer.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
@@ -10,7 +10,7 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["storage", "contextMenus", "notifications"],
+  "permissions": ["storage", "contextMenus", "notifications", "alarms"],
   "host_permissions": [
     "https://suggestqueries.google.com/*",
     "https://news.google.com/*",
@@ -18,7 +18,7 @@
     "https://techcrunch.com/*",
     "https://venturebeat.com/*"
   ],
-  "optional_permissions": ["topSites"],
+  "optional_permissions": ["downloads"],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

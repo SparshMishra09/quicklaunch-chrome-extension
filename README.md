@@ -30,7 +30,8 @@
 | 🌊 **Animated Background** | Real-time WebGL gradient waves with mouse interactivity and parallax |
 | 🪟 **Glassmorphism UI** | Frosted glass panels with backdrop blur, layered shadows, and spring-physics animations |
 | 🖱️ **Drag & Drop** | Reorder shortcuts by dragging — changes persist automatically |
-| ⚙️ **Settings Page** | Manage shortcuts, import/export as JSON, add via right-click context menu |
+| 🛟 **Automatic Backups** | Optional one-click backups to `quicklaunch-backup.json` in Downloads, with restore and a one-step “undo” for accidental edits |
+| ⚙️ **Settings Page** | Manage shortcuts, back up/restore, import/export JSON, add via right-click context menu |
 | 🎨 **Customizable** | Edit your display name, manage shortcuts, and personalize your experience |
 
 ## 📦 Installation (Free — no Chrome Web Store needed)
@@ -61,6 +62,8 @@
 
 > **Works in Edge too** — the same steps apply in Microsoft Edge (`edge://extensions/`).
 
+> **Before you add your own shortcuts:** open **Settings → Backup & Restore** and turn on **automatic backups** (or click **Download backup now**). Chrome deletes extension storage when the extension is removed, so a backup file is what lets you recover. See [Backups & recovery](#-backups--recovery) below.
+
 ### Updating to a new version
 
 Since you're loading it unpacked, updates are manual (it won't auto-update):
@@ -71,7 +74,51 @@ Since you're loading it unpacked, updates are manual (it won't auto-update):
 
 ### Uninstalling
 
-Just click **Remove** on the QuickLaunch card in `chrome://extensions/`. Your saved shortcuts are removed with it — so **Export a backup** from the settings page first if you ever want to reinstall.
+Just click **Remove** on the QuickLaunch card in `chrome://extensions/`. Chrome deletes the extension's local storage when it is removed, so **download a backup first** if you may reinstall:
+
+- **Settings → Backup & Restore → Download backup now**
+
+If automatic backups were already enabled, the latest `quicklaunch-backup.json` is sitting in your Downloads folder — but a manual backup right before uninstalling is still a good habit.
+
+## 🛟 Backups & recovery
+
+> **Important:** Chrome deletes an extension's local storage when the extension is removed. This is Chrome behavior, and no extension can prevent it from inside the browser. QuickLaunch makes it easy to keep a copy of your shortcuts outside Chrome and restore them in a few clicks.
+
+### Automatic backups (recommended)
+
+1. Open **QuickLaunch Settings** (right-click the toolbar icon → **Options**, or open the settings page from the extension card).
+2. In **Backup & Restore** at the top, click **Enable automatic backups**.
+3. Chrome asks for permission to save files to your Downloads folder — click **Allow**. This optional permission is only requested when you turn backups on.
+4. That's it. About 30 seconds after you add, edit, delete, reorder, or import shortcuts, QuickLaunch saves `quicklaunch-backup.json` to your **Downloads** folder.
+
+The automatic backup:
+
+- Overwrites the same `quicklaunch-backup.json` file with your latest shortcuts, so it doesn't fill Downloads with copies.
+- Is skipped while your list is still the six starter shortcuts, so reinstalling can't replace a good backup with the defaults.
+- Keeps the previous version inside the extension, so **Restore previous auto-backup** can undo an accidental delete or edit (until the extension is removed).
+- Is plain JSON containing your shortcut names, URLs, and display name — keep it private.
+
+### Manual backup
+
+Open **Settings → Backup & Restore → Download backup now**. This downloads a dated file such as `quicklaunch-backup-2026-10-27.json`. Do this before uninstalling, moving the extension folder, or switching Chrome profiles.
+
+### Restore your shortcuts
+
+1. Reinstall/load QuickLaunch.
+2. Open **Settings**. **Restore from backup file** is at the top, under **Backup & Restore**.
+3. Choose `quicklaunch-backup.json` (or a dated manual backup).
+4. Confirm replacing the current list.
+5. Refresh the new tab. Your shortcuts and display name are back.
+
+QuickLaunch accepts both the current backup format and the older plain-array JSON files.
+
+### Why did my shortcuts disappear?
+
+- **The extension was removed or Chrome reset it** — Chrome wipes extension storage on removal. Restore from your backup file.
+- **The extension folder was moved or re-downloaded to a different path** — an unpacked extension's ID is derived from its folder path, so Chrome treats it as a new extension with empty storage. Keep the folder in the same place, or export first and import after moving.
+- **The Chrome profile was reset or recreated** — restore from your backup file.
+
+> **Before uninstalling, moving the extension folder, or switching profiles:** click **Download backup now**. It takes two seconds and is the difference between losing your setup and restoring it.
 
 ## 🛠️ How to Use
 
@@ -86,7 +133,7 @@ Just click **Remove** on the QuickLaunch card in `chrome://extensions/`. Your sa
 | Image search | Click the 📷 camera icon to open Google Lens |
 | AI Mode | Click the ✨ AI button to open Google's AI search with your query pre-filled |
 | 3D Room | Click the **3D Room** button in the footer — drag to orbit, scroll to zoom, click a panel to open a site |
-| Backup / restore shortcuts | Open **Options** (right-click the toolbar icon → Options) → **Export** / **Import** JSON |
+| Back up / restore shortcuts | Open **Options** (right-click the toolbar icon → Options) → **Backup & Restore** → enable automatic backups, **Download backup now**, or **Restore from backup file** |
 | News feed | The greeting panel shows a live AI news headline that rotates every few seconds |
 
 ## 🛠️ Tech Stack
@@ -99,6 +146,8 @@ Just click **Remove** on the QuickLaunch card in `chrome://extensions/`. Your sa
 - **CSS Glassmorphism** — `backdrop-filter`, layered shadows, custom easing curves
 - **Variable & Display Fonts** — Roboto Flex (name wordmark) and Cormorant Garamond (greeting)
 - **Chrome Storage API** — persistent shortcut & preference storage
+- **Chrome Downloads API (optional)** — automatic JSON backups to the Downloads folder, requested only when the user enables backups
+- **Chrome Alarms API** — coalesces rapid shortcut edits into a single backup write
 - **Google Suggest API** — `client=gws-wiz` endpoint for homepage-accurate suggestions
 - **News APIs** — Google News RSS + Hacker News Algolia + TechCrunch/VentureBeat RSS fallback chain
 
@@ -109,7 +158,7 @@ chrome extension/
 ├── manifest.json          # Extension manifest (MV3)
 ├── newtab.html            # New tab page markup
 ├── newtab.js              # Main logic: shortcuts, search, voice, greeting, news, StrokeText
-├── background.js          # Service worker: context menus, suggestion fallback
+├── background.js          # Service worker: context menus, suggestion fallback, auto-backups
 ├── styles.css             # All styling: glassmorphism, animations, responsive
 ├── gradient-waves.js      # WebGL animated background renderer
 ├── options.html           # Settings page markup
@@ -173,7 +222,7 @@ Click the **3D Room** button (footer) to open your shortcuts in an atmospheric, 
 - **Add shortcuts** — Click the **+** button (bottom-left), or right-click any webpage and select "Add to QuickLaunch"
 - **Reorder** — Drag and drop shortcut tiles to rearrange them (new shortcuts appear in the 3D room automatically)
 - **Edit/Delete** — Hover over a shortcut to reveal edit and delete buttons
-- **Import/Export** — Use the settings page to back up or restore your shortcuts as JSON
+- **Backup/Restore** — Open Settings → **Backup & Restore** to enable automatic backups, download a dated backup, or restore a JSON file
 
 ## ❓ Troubleshooting
 
@@ -181,7 +230,9 @@ Click the **3D Room** button (footer) to open your shortcuts in an atmospheric, 
 |---------|-----|
 | The extension doesn't appear after loading | Make sure you selected the **folder** that contains `manifest.json`, and that you have **Developer mode** enabled |
 | I deleted the extracted folder and it stopped working | Chrome needs that folder while the extension runs — re-extract the ZIP to the same location, then click **Reload** on the extensions page |
-| Shortcuts / name are gone after a restart | Shortcuts are saved in Chrome's local storage — this only happens if you **Remove** the extension or clear browsing data |
+| Shortcuts / name are gone after a restart | Shortcuts are saved in Chrome's local storage, which Chrome deletes if the extension is **removed** or its folder is moved (a new folder path means a new extension ID). Restore from **Settings → Backup & Restore → Restore from backup file**. Enable automatic backups to prevent this |
+| Automatic backup isn't appearing in Downloads | Make sure you allowed the downloads permission when enabling backups. If Chrome is set to ask where to save each file, use **Download backup now** instead |
+| I moved the extension folder and my shortcuts vanished | Unpacked extension IDs follow the folder path. Export a backup, load the extension from the new path, then import the backup |
 | News card says "Could not load AI news" | You may be offline, or all news sources are unreachable — it retries automatically. The card needs an internet connection |
 | The 3D room is black / doesn't load | Your device may not support WebGL — the new tab page itself still works normally |
 

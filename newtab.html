@@ -12,6 +12,17 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
 </head>
 <body>
+    <!-- Backup reminder (shown until automatic backups are enabled or dismissed) -->
+    <div class="backup-banner hidden" id="backupBanner">
+        <div class="backup-banner-icon">🛡️</div>
+        <div class="backup-banner-copy">
+            <strong>Protect your shortcuts</strong>
+            <span>Chrome deletes extension data if QuickLaunch is removed.</span>
+        </div>
+        <button class="backup-banner-action" id="backupBannerAction">Set up</button>
+        <button class="backup-banner-dismiss" id="backupBannerDismiss" title="Dismiss" aria-label="Dismiss">×</button>
+    </div>
+
     <!-- WebGL Background -->
     <div id="wavesBackground"></div>
 

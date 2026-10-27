@@ -1163,14 +1163,6 @@ body.options-page {
     height: 16px;
 }
 
-.import-export-section {
-    display: flex;
-    gap: 12px;
-    margin-top: 30px;
-    padding-top: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-}
-
 .secondary-btn {
     padding: 10px 20px;
     background: rgba(255, 255, 255, 0.2);
@@ -1353,9 +1345,6 @@ body.options-page {
         flex-direction: column;
     }
 
-    .import-export-section {
-        flex-direction: column;
-    }
 }
 
 /* Empty State */
@@ -1552,4 +1541,274 @@ body.options-page {
 
 .voice-overlay-cancel:hover {
     background: rgba(255, 255, 255, 0.2);
+}
+/* ==========================================================================
+   Backup & Restore
+   ========================================================================== */
+
+.hidden {
+    display: none !important;
+}
+
+/* --- Backup reminder on the new tab page --- */
+.backup-banner {
+    position: fixed;
+    top: 18px;
+    left: 18px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: 360px;
+    padding: 10px 12px;
+    color: #fff;
+    background: rgba(22, 18, 40, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    animation: backupBannerIn 0.45s var(--ease-out) both;
+}
+
+.backup-banner-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.backup-banner-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.backup-banner-copy strong {
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.backup-banner-copy span {
+    font-size: 11px;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.backup-banner-action {
+    flex-shrink: 0;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.backup-banner-action:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.backup-banner-dismiss {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.5);
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.backup-banner-dismiss:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+@keyframes backupBannerIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* --- Backup card on the settings page --- */
+.backup-section {
+    margin-bottom: 32px;
+    padding: 22px;
+    background: linear-gradient(135deg, rgba(124, 106, 255, 0.2), rgba(255, 255, 255, 0.07));
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 16px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.backup-section-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.backup-section h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.backup-section-subtitle {
+    max-width: 540px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.backup-status {
+    flex-shrink: 0;
+    max-width: 260px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.7);
+    text-align: right;
+    white-space: normal;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+}
+
+.backup-status.has-backup {
+    color: #a9f5cb;
+    background: rgba(46, 160, 100, 0.18);
+    border-color: rgba(95, 231, 158, 0.35);
+}
+
+.backup-status.is-on {
+    color: #d3d6ff;
+    background: rgba(124, 106, 255, 0.18);
+    border-color: rgba(160, 150, 255, 0.35);
+}
+
+.backup-status.has-error {
+    color: #ffb4b4;
+    background: rgba(210, 70, 70, 0.18);
+    border-color: rgba(255, 120, 120, 0.35);
+}
+
+.backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.backup-primary-btn {
+    padding: 10px 20px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, rgba(160, 120, 255, 0.95), rgba(90, 140, 255, 0.9));
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(92, 70, 220, 0.35);
+    cursor: pointer;
+    transition: all 0.2s var(--ease-smooth);
+}
+
+.backup-primary-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.backup-primary-btn.is-enabled {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: none;
+}
+
+.backup-previous-btn {
+    margin-top: 12px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    background: transparent;
+    border: 1px dashed rgba(255, 255, 255, 0.28);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.backup-previous-btn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.45);
+}
+
+.backup-note {
+    margin: 14px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.62);
+}
+
+.backup-note code {
+    padding: 2px 5px;
+    font-size: 11px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 4px;
+}
+
+.backup-warning {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: rgba(255, 196, 140, 0.9);
+}
+
+@media (max-width: 700px) {
+    .backup-banner {
+        top: 12px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+        max-width: none;
+    }
+
+    .backup-section-header {
+        flex-direction: column;
+    }
+
+    .backup-status {
+        max-width: none;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .backup-actions {
+        flex-direction: column;
+    }
+
+    .backup-actions button {
+        width: 100%;
+    }
 }

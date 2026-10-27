@@ -17,6 +17,25 @@
         </div>
 
         <div class="options-content">
+            <div class="backup-section" id="backupSection">
+                <div class="backup-section-header">
+                    <div>
+                        <h2>Backup &amp; Restore</h2>
+                        <p class="backup-section-subtitle">Chrome deletes extension data when QuickLaunch is removed. Keep a backup file outside Chrome.</p>
+                    </div>
+                    <span class="backup-status" id="backupStatus">No backup yet</span>
+                </div>
+                <div class="backup-actions">
+                    <button class="backup-primary-btn" id="autoBackupToggle">Enable automatic backups</button>
+                    <button class="secondary-btn" id="exportBtn">Download backup now</button>
+                    <button class="secondary-btn" id="importBtn">Restore from backup file</button>
+                    <input type="file" id="importFile" accept=".json" style="display: none;">
+                </div>
+                <button class="backup-previous-btn hidden" id="restorePreviousBtn">Restore previous auto-backup</button>
+                <p class="backup-note" id="backupNote">Automatic backups save <code>quicklaunch-backup.json</code> to your Downloads folder after you change shortcuts.</p>
+                <p class="backup-warning">Important: Chrome wipes extension storage when the extension is removed. The backup file is what lets you restore your shortcuts.</p>
+            </div>
+
             <div class="add-section">
                 <div class="add-form">
                     <input type="text" id="siteName" placeholder="Website name (e.g., YouTube)" required>
@@ -32,11 +51,6 @@
                 </div>
             </div>
 
-            <div class="import-export-section">
-                <button class="secondary-btn" id="importBtn">Import from JSON</button>
-                <button class="secondary-btn" id="exportBtn">Export to JSON</button>
-                <input type="file" id="importFile" accept=".json" style="display: none;">
-            </div>
         </div>
     </div>
 

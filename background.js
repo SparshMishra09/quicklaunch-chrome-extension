@@ -1,5 +1,107 @@
 // Background service worker for QuickLaunch extension
 
+const AUTO_BACKUP_ALARM = 'quicklaunch-auto-backup';
+const AUTO_BACKUP_FILENAME = 'quicklaunch-backup.json';
+// Chrome enforces a 30-second minimum for alarms. This coalesces rapid edits
+// into one backup, then writes the latest state.
+const AUTO_BACKUP_DELAY_MINUTES = 0.5;
+
+const DEFAULT_SHORTCUTS = [
+    { name: 'YouTube', url: 'https://youtube.com' },
+    { name: 'Netflix', url: 'https://netflix.com' },
+    { name: 'ChatGPT', url: 'https://chat.openai.com' },
+    { name: 'Gemini', url: 'https://gemini.google.com' },
+    { name: 'GitHub', url: 'https://github.com' },
+    { name: 'LeetCode', url: 'https://leetcode.com' }
+];
+
+function isDefaultShortcutList(shortcuts) {
+    if (!Array.isArray(shortcuts) || shortcuts.length !== DEFAULT_SHORTCUTS.length) {
+        return false;
+    }
+    return DEFAULT_SHORTCUTS.every((defaultShortcut) =>
+        shortcuts.some((shortcut) =>
+            shortcut.name === defaultShortcut.name && shortcut.url === defaultShortcut.url
+        )
+    );
+}
+
+async function scheduleAutoBackup() {
+    const { autoBackupEnabled } = await chrome.storage.local.get('autoBackupEnabled');
+    if (!autoBackupEnabled) return;
+
+    const existingAlarm = await chrome.alarms.get(AUTO_BACKUP_ALARM);
+    if (!existingAlarm) {
+        chrome.alarms.create(AUTO_BACKUP_ALARM, { delayInMinutes: AUTO_BACKUP_DELAY_MINUTES });
+    }
+}
+
+async function runAutoBackup() {
+    const { autoBackupEnabled } = await chrome.storage.local.get('autoBackupEnabled');
+    if (!autoBackupEnabled) return;
+
+    const hasDownloadPermission = await chrome.permissions.contains({ permissions: ['downloads'] });
+    if (!hasDownloadPermission) {
+        await chrome.storage.local.set({
+            lastBackupError: 'Download permission is not enabled. Open Settings and re-enable automatic backups.'
+        });
+        return;
+    }
+
+    const { shortcuts = [], userName = '' } = await chrome.storage.local.get(['shortcuts', 'userName']);
+    if (!Array.isArray(shortcuts) || shortcuts.length === 0) return;
+
+    // Never overwrite a good backup with the six starter shortcuts that are
+    // recreated after a fresh install/reinstall.
+    if (isDefaultShortcutList(shortcuts)) return;
+
+    const fingerprint = JSON.stringify({ userName, shortcuts });
+    const { lastAutoBackupFingerprint = '' } = await chrome.storage.local.get('lastAutoBackupFingerprint');
+    if (fingerprint === lastAutoBackupFingerprint) return;
+
+    const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        userName,
+        shortcuts
+    };
+    const json = JSON.stringify(payload, null, 2);
+    const { lastAutoBackupPayload } = await chrome.storage.local.get('lastAutoBackupPayload');
+
+    try {
+        await chrome.downloads.download({
+            url: 'data:application/json;charset=utf-8,' + encodeURIComponent(json),
+            filename: AUTO_BACKUP_FILENAME,
+            conflictAction: 'overwrite',
+            saveAs: false
+        });
+
+        const updates = {
+            lastBackupAt: Date.now(),
+            lastBackupCount: shortcuts.length,
+            lastBackupSource: 'auto',
+            lastBackupError: '',
+            lastAutoBackupFingerprint: fingerprint,
+            lastAutoBackupPayload: payload
+        };
+
+        // Keep one previous version so a mistaken delete/edit can be undone.
+        // Only replace it after the new file was written successfully.
+        if (lastAutoBackupPayload) {
+            updates.previousAutoBackup = lastAutoBackupPayload;
+        }
+
+        await chrome.storage.local.set(updates);
+
+        console.log(`QuickLaunch auto-backup saved (${shortcuts.length} shortcuts)`);
+    } catch (error) {
+        await chrome.storage.local.set({
+            lastBackupError: error.message || String(error)
+        });
+        console.error('QuickLaunch auto-backup failed:', error);
+    }
+}
+
 // Install event - runs when extension is installed
 chrome.runtime.onInstalled.addListener((details) => {
     if (details.reason === 'install') {
@@ -18,12 +120,33 @@ chrome.runtime.onInstalled.addListener((details) => {
         });
     }
 
-    // Create context menu item
-    chrome.contextMenus.create({
-        id: 'addToQuickLaunch',
-        title: 'Add to QuickLaunch',
-        contexts: ['page', 'selection', 'image', 'link']
+    // Recreate the context menu. removeAll prevents a duplicate-ID error when
+    // the extension is updated or reloaded.
+    chrome.contextMenus.removeAll(() => {
+        chrome.contextMenus.create({
+            id: 'addToQuickLaunch',
+            title: 'Add to QuickLaunch',
+            contexts: ['page', 'selection', 'image', 'link']
+        });
     });
+});
+
+// Recreate a pending backup whenever shortcuts or the display name change.
+chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== 'local') return;
+    if (changes.shortcuts || changes.userName) {
+        scheduleAutoBackup().catch((error) => {
+            console.warn('QuickLaunch could not schedule an auto-backup:', error);
+        });
+    }
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === AUTO_BACKUP_ALARM) {
+        runAutoBackup().catch((error) => {
+            console.error('QuickLaunch auto-backup failed:', error);
+        });
+    }
 });
 
 // Handle context menu clicks
@@ -112,6 +235,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         chrome.storage.local.set({ shortcuts: request.shortcuts }, () => {
             sendResponse({ success: true });
         });
+        return true;
+    }
+
+    // Run an immediate backup after the user enables automatic backups.
+    if (request.action === 'runAutoBackupNow') {
+        runAutoBackup()
+            .then(() => sendResponse({ success: true }))
+            .catch((error) => sendResponse({ success: false, error: error.message }));
         return true;
     }
 

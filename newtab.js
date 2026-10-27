@@ -405,6 +405,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupEventListeners();
     initGradientWaves();
     initNews();
+    initBackupBanner();
 });
 
 // Load shortcuts from Chrome storage
@@ -458,6 +459,55 @@ function saveUserName() {
     chrome.storage.local.set({ userName }, () => {
         console.log('User name saved:', userName);
     });
+}
+
+// Show a small reminder until the user enables automatic backups or dismisses it.
+function initBackupBanner() {
+    if (!hasChromeStorage()) return;
+
+    const banner = document.getElementById('backupBanner');
+    if (!banner) return;
+
+    chrome.storage.local.get(['autoBackupEnabled', 'backupBannerDismissed'], (result) => {
+        if (result.backupBannerDismissed) return;
+        if (!result.autoBackupEnabled) {
+            banner.classList.remove('hidden');
+            return;
+        }
+        // If the setting is on but the permission was revoked, prompt again.
+        if (!chrome.permissions || !chrome.permissions.contains) return;
+        chrome.permissions.contains({ permissions: ['downloads'] }, (granted) => {
+            if (!granted) banner.classList.remove('hidden');
+        });
+    });
+
+    const actionBtn = document.getElementById('backupBannerAction');
+    if (actionBtn) {
+        actionBtn.addEventListener('click', () => {
+            if (chrome.runtime.openOptionsPage) {
+                chrome.runtime.openOptionsPage();
+            } else {
+                window.open(chrome.runtime.getURL('options.html'));
+            }
+        });
+    }
+
+    const dismissBtn = document.getElementById('backupBannerDismiss');
+    if (dismissBtn) {
+        dismissBtn.addEventListener('click', () => {
+            banner.classList.add('hidden');
+            chrome.storage.local.set({ backupBannerDismissed: true });
+        });
+    }
+
+    // Hide the reminder if backups are enabled from another tab.
+    if (chrome.storage.onChanged) {
+        chrome.storage.onChanged.addListener((changes, areaName) => {
+            if (areaName === 'local' && changes.autoBackupEnabled && changes.autoBackupEnabled.newValue) {
+                banner.classList.add('hidden');
+            }
+        });
+    }
 }
 
 // Greeting word + emoji based on the user's local time of day.
